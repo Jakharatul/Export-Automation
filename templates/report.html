@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Reports — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Campaign Report</h2>
+    <p class="subtitle">Summary of outreach results and delivery statistics</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="card stat-card blue">
+        <div class="stat-label">Total Buyers</div>
+        <div class="stat-value">{{ report.total_buyers }}</div>
+    </div>
+    <div class="card stat-card amber">
+        <div class="stat-label">Total Sends</div>
+        <div class="stat-value">{{ report.total }}</div>
+    </div>
+    <div class="card stat-card emerald">
+        <div class="stat-label">Successful</div>
+        <div class="stat-value">{{ report.success_count }}</div>
+    </div>
+    <div class="card stat-card rose">
+        <div class="stat-label">Failed</div>
+        <div class="stat-value">{{ report.failed_count }}</div>
+    </div>
+</div>
+
+<!-- Success Rate -->
+{% if report.total > 0 %}
+<div class="section">
+    <div class="card">
+        <h3 class="section-title" style="margin-bottom: 0.5rem;">Success Rate</h3>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--accent-emerald); margin-bottom: 0.5rem;">
+            {{ report.success_rate }}%
+        </div>
+        <div class="progress-bar" style="height: 12px;">
+            <div class="fill" style="width: {{ report.success_rate }}%;"></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Successful Sends -->
+{% if report.successful %}
+<div class="section">
+    <h3 class="section-title">✓ Successful Sends ({{ report.successful|length }})</h3>
+    <div class="card">
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr><th>Email Address</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for email in report.successful %}
+                    <tr>
+                        <td>{{ email }}</td>
+                        <td><span class="badge badge-success">Sent</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Failed Sends -->
+{% if report.failed %}
+<div class="section">
+    <h3 class="section-title">✗ Failed Sends ({{ report.failed|length }})</h3>
+    <div class="card">
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr><th>Email Address</th><th>Error</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in report.failed %}
+                    <tr>
+                        <td>{{ item.email }}</td>
+                        <td style="font-size: 0.85rem;">{{ item.error }}</td>
+                        <td><span class="badge badge-danger">Failed</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Empty State -->
+{% if report.total == 0 %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-icon">📈</div>
+        <h3>No campaign data yet</h3>
+        <p>Run a send campaign to see results here.</p>
+        <a href="{{ url_for('send') }}" class="btn btn-primary" style="margin-top: 1rem;">Start Campaign</a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Download -->
+<div style="margin-top: 1.5rem; text-align: right;">
+    <a href="{{ url_for('download_report') }}" class="btn btn-outline">📥 Download Report CSV</a>
+</div>
+{% endblock %}

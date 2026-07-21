@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Settings — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Settings</h2>
+    <p class="subtitle">Configure Gmail credentials, email templates, and sending preferences</p>
+</div>
+
+<form method="POST">
+    <!-- Gmail Credentials -->
+    <div class="section">
+        <h3 class="section-title">Gmail SMTP Credentials</h3>
+        <div class="card">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="email">Gmail Address</label>
+                    <input type="email" id="email" name="email" class="form-control"
+                           value="{{ settings.email }}"
+                           placeholder="your.email@gmail.com">
+                </div>
+                <div class="form-group">
+                    <label for="app_password">App Password</label>
+                    <input type="password" id="app_password" name="app_password" class="form-control"
+                           value="{{ settings.app_password }}"
+                           placeholder="abcd efgh ijkl mnop">
+                </div>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.8rem;">
+                ⚠️ Use a Gmail <strong>App Password</strong>, not your account password.
+                Enable 2-Step Verification first, then generate one at
+                Google Account → Security → App Passwords.
+            </p>
+        </div>
+    </div>
+
+    <!-- Email Template -->
+    <div class="section">
+        <h3 class="section-title">Default Email Template</h3>
+        <div class="card">
+            <div class="form-group">
+                <label for="default_subject">Default Subject</label>
+                <input type="text" id="default_subject" name="default_subject" class="form-control"
+                       value="{{ settings.default_subject }}">
+            </div>
+            <div class="form-group">
+                <label for="default_body">Default Body</label>
+                <textarea id="default_body" name="default_body" class="form-control">{{ settings.default_body }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sending Preferences -->
+    <div class="section">
+        <h3 class="section-title">Sending Preferences</h3>
+        <div class="card">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="delay">Delay Between Sends (seconds)</label>
+                    <input type="number" id="delay" name="delay" class="form-control"
+                           value="{{ settings.delay }}" min="1" max="60">
+                </div>
+                <div class="form-group">
+                    <label for="daily_send_limit">Daily Send Limit</label>
+                    <input type="number" id="daily_send_limit" name="daily_send_limit" class="form-control"
+                           value="{{ settings.daily_send_limit }}" min="1" max="500">
+                </div>
+            </div>
+
+            <div class="toggle-group">
+                <label class="toggle">
+                    <input type="checkbox" name="auto_classify" {% if settings.auto_classify %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Auto-classify new contacts on upload</span>
+            </div>
+
+            <div class="toggle-group">
+                <label class="toggle">
+                    <input type="checkbox" name="remove_duplicates" {% if settings.remove_duplicates %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Remove duplicates before sending</span>
+            </div>
+
+            <div class="toggle-group">
+                <label class="toggle">
+                    <input type="checkbox" name="demo_mode" {% if settings.demo_mode %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Demo Mode (mock sends and classification — no credentials required)</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align: right;">
+        <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+    </div>
+</form>
+{% endblock %}

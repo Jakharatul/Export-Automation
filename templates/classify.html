@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Classify — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>AI Classification</h2>
+    <p class="subtitle">Segment contacts into business and individual categories using Gemini AI</p>
+</div>
+
+<!-- Classification Stats -->
+<div class="stats-grid">
+    <div class="card stat-card blue">
+        <div class="stat-label">Total Contacts</div>
+        <div class="stat-value">{{ total }}</div>
+    </div>
+    <div class="card stat-card emerald">
+        <div class="stat-label">Business</div>
+        <div class="stat-value">{{ business_count }}</div>
+    </div>
+    <div class="card stat-card purple">
+        <div class="stat-label">Individual</div>
+        <div class="stat-value">{{ individual_count }}</div>
+    </div>
+</div>
+
+<!-- Classification Action -->
+<div class="section">
+    <h3 class="section-title">Run Classification</h3>
+    <div class="card">
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+            This will deduplicate all contacts in the buyer database and classify each email
+            as <span class="badge badge-success">Business</span> or
+            <span class="badge badge-info">Individual</span> using Gemini AI.
+        </p>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">
+            ℹ️ Classification uses the Gemini API (requires <code>GEMINI_API_KEY</code>).
+            In Demo Mode, a local rule-based classifier is used instead.
+        </p>
+        <form method="POST">
+            <button type="submit" class="btn btn-primary">🤖 Run AI Classification</button>
+        </form>
+    </div>
+</div>
+
+{% if business_count > 0 or individual_count > 0 %}
+<div class="section">
+    <h3 class="section-title">Classification Results</h3>
+    <div class="card">
+        <div class="progress-bar" style="height: 12px; margin-bottom: 1rem;">
+            {% set total_classified = business_count + individual_count %}
+            {% if total_classified > 0 %}
+            <div class="fill" style="width: {{ (business_count / total_classified * 100)|round(1) }}%; background: var(--gradient-success);"></div>
+            {% endif %}
+        </div>
+        <div style="display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.85rem;">
+            <span>🏢 Business: {{ business_count }}</span>
+            <span>👤 Individual: {{ individual_count }}</span>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

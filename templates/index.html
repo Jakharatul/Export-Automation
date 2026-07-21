@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Dashboard</h2>
+    <p class="subtitle">Overview of your buyer discovery and outreach pipeline</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="card stat-card blue">
+        <div class="stat-label">Total Buyers</div>
+        <div class="stat-value">{{ buyers.count }}</div>
+    </div>
+    <div class="card stat-card emerald">
+        <div class="stat-label">Emails Sent</div>
+        <div class="stat-value">{{ sent.success }}</div>
+    </div>
+    <div class="card stat-card rose">
+        <div class="stat-label">Failed Sends</div>
+        <div class="stat-value">{{ sent.failed }}</div>
+    </div>
+    <div class="card stat-card purple">
+        <div class="stat-label">Success Rate</div>
+        <div class="stat-value">{{ sent.rate }}%</div>
+        <div class="progress-bar">
+            <div class="fill" style="width: {{ sent.rate }}%"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section">
+    <h3 class="section-title">Quick Actions</h3>
+    <div class="grid-2">
+        <div class="card" style="text-align: center; padding: 2rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📤</div>
+            <h4 style="margin-bottom: 0.5rem;">Upload Leads</h4>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+                Import a CSV of buyer contacts into the database
+            </p>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload CSV</a>
+        </div>
+        <div class="card" style="text-align: center; padding: 2rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">✉️</div>
+            <h4 style="margin-bottom: 0.5rem;">Send Campaign</h4>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+                Compose and send personalised outreach emails
+            </p>
+            <a href="{{ url_for('send') }}" class="btn btn-success">Start Campaign</a>
+        </div>
+    </div>
+</div>
+
+<!-- Pipeline Status -->
+<div class="section">
+    <h3 class="section-title">Pipeline Status</h3>
+    <div class="card">
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Component</th>
+                        <th>Status</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Buyer Database</td>
+                        <td><span class="badge {% if buyers.count > 0 %}badge-success{% else %}badge-info{% endif %}">
+                            {% if buyers.count > 0 %}Active{% else %}Empty{% endif %}
+                        </span></td>
+                        <td>{{ buyers.count }} record(s) | {{ (buyers.size_bytes / 1024)|round(1) }} KB</td>
+                    </tr>
+                    <tr>
+                        <td>Send History</td>
+                        <td><span class="badge {% if sent.total > 0 %}badge-success{% else %}badge-info{% endif %}">
+                            {% if sent.total > 0 %}Active{% else %}No sends{% endif %}
+                        </span></td>
+                        <td>{{ sent.total }} attempt(s) total</td>
+                    </tr>
+                    <tr>
+                        <td>Gmail SMTP</td>
+                        <td><span class="badge {% if settings.email %}badge-success{% else %}badge-danger{% endif %}">
+                            {% if settings.email %}Configured{% else %}Not configured{% endif %}
+                        </span></td>
+                        <td>{% if settings.email %}{{ settings.email }}{% else %}Set up in Settings{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td>Demo Mode</td>
+                        <td><span class="badge {% if settings.demo_mode %}badge-info{% else %}badge-success{% endif %}">
+                            {% if settings.demo_mode %}Enabled{% else %}Disabled{% endif %}
+                        </span></td>
+                        <td>{% if settings.demo_mode %}Sends are mocked{% else %}Live sending{% endif %}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

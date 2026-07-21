@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Upload Leads — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Upload Leads</h2>
+    <p class="subtitle">Import a CSV of buyer contacts or view current database stats</p>
+</div>
+
+<!-- Database Stats -->
+<div class="stats-grid">
+    <div class="card stat-card blue">
+        <div class="stat-label">Total Records</div>
+        <div class="stat-value">{{ stats.count }}</div>
+    </div>
+    <div class="card stat-card purple">
+        <div class="stat-label">Database Size</div>
+        <div class="stat-value">{{ (stats.size_bytes / 1024)|round(1) }} KB</div>
+    </div>
+    <div class="card stat-card amber">
+        <div class="stat-label">Last Modified</div>
+        <div class="stat-value" style="font-size: 1rem;">{{ stats.last_modified or 'Never' }}</div>
+    </div>
+</div>
+
+<!-- Upload Form -->
+<div class="section">
+    <h3 class="section-title">Upload CSV File</h3>
+    <div class="card">
+        <form method="POST" enctype="multipart/form-data">
+            <div class="upload-area" id="upload-drop-zone">
+                <div class="upload-icon">📁</div>
+                <p><strong>Click to select</strong> or drag and drop a CSV file</p>
+                <p style="margin-top: 0.5rem; font-size: 0.8rem;">
+                    CSV must include an <code>email</code> or <code>email_address</code> column.
+                    Optional columns: buyer_name, company_name, website, country, source_platform
+                </p>
+                <input type="file" name="csv_file" accept=".csv" id="csv-file-input">
+            </div>
+            <div style="margin-top: 1.25rem; text-align: right;">
+                <button type="submit" class="btn btn-primary">📤 Upload & Import</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

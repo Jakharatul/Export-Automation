@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Send Campaign — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Send Campaign</h2>
+    <p class="subtitle">Compose your outreach email and launch the campaign</p>
+</div>
+
+<div class="card">
+    <form method="POST">
+        <div class="form-group">
+            <label for="subject">Email Subject</label>
+            <input type="text" id="subject" name="subject" class="form-control"
+                   value="{{ settings.default_subject }}"
+                   placeholder="Enter email subject line">
+        </div>
+
+        <div class="form-group">
+            <label for="body">Email Body</label>
+            <textarea id="body" name="body" class="form-control"
+                      placeholder="Compose your email body. Use {buyer_name} and {company_name} for personalisation.">{{ settings.default_body }}</textarea>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 6px;">
+                Available placeholders: <code>{buyer_name}</code>, <code>{company_name}</code>
+            </p>
+        </div>
+
+        <div class="form-group">
+            <label for="audience">Target Audience</label>
+            <select id="audience" name="audience" class="form-control">
+                <option value="all">All Buyers</option>
+                <option value="business">Business Only</option>
+                <option value="individual">Individual Only</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-glass);">
+            <button type="submit" class="btn btn-success">✉️ Launch Campaign</button>
+            <span style="color: var(--text-muted); font-size: 0.85rem;">
+                Company presentation will be attached automatically.
+                {% if settings.demo_mode %}
+                <span class="badge badge-info">Demo Mode</span> — sends will be mocked.
+                {% endif %}
+            </span>
+        </div>
+    </form>
+</div>
+{% endblock %}

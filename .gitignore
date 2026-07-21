@@ -1,0 +1,33 @@
+# Environment secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data files (generated at runtime)
+data/buyers.csv
+data/business_emails.csv
+data/individual_emails.csv
+data/sent_log.csv
+data/settings.json

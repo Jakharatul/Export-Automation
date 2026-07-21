@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="EXPORT Automation Platform — Buyer Discovery & Automated Gmail Outreach for Singing Bowls export business.">
+    <title>{% block title %}EXPORT Automation{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <h1>✦ EXPORT</h1>
+                <div class="tagline">Automation Platform</div>
+            </div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">
+                        <span class="nav-icon">📊</span> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('upload') }}" class="{% if request.endpoint == 'upload' %}active{% endif %}">
+                        <span class="nav-icon">📤</span> Upload Leads
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('classify') }}" class="{% if request.endpoint == 'classify' %}active{% endif %}">
+                        <span class="nav-icon">🤖</span> Classify
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('send') }}" class="{% if request.endpoint == 'send' %}active{% endif %}">
+                        <span class="nav-icon">✉️</span> Send Campaign
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('report') }}" class="{% if request.endpoint == 'report' %}active{% endif %}">
+                        <span class="nav-icon">📈</span> Reports
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('settings') }}" class="{% if request.endpoint == 'settings' %}active{% endif %}">
+                        <span class="nav-icon">⚙️</span> Settings
+                    </a>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                EXPORT Automation v1.0<br>
+                Singing Bowls Export
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash {{ category }}">
+                    {% if category == 'success' %}✓{% elif category == 'error' %}✗{% else %}ℹ{% endif %}
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>
