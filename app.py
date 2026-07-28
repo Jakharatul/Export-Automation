@@ -25,17 +25,19 @@ from flask import (
 
 from activity_logging.activity_logger import (
     append_buyers,
+    get_audience_counts,
     get_buyers_stats,
     get_sent_stats,
     init_data_files,
     load_settings,
     read_buyers,
+    reset_sent_log,
     save_settings,
     write_classified,
 )
 from classification.ai_classifier import classify_contacts
 from config import FLASK_SECRET_KEY, PORT, PRESENTATION_PATH
-from outreach.gmail_sender import send_campaign
+from outreach.gmail_sender import send_campaign, send_test_email
 from reports.report_generator import build_report, report_to_csv
 
 # ---------------------------------------------------------------------------
@@ -133,6 +135,53 @@ def upload():
     return render_template("upload.html", stats=stats)
 
 
+# ── Sample Data Routes ─────────────────────────────────────────────
+
+@app.route("/download-sample-csv")
+def download_sample_csv():
+    """Stream sample buyers CSV for download."""
+    from config import DEMO_BUYERS_CSV
+    if not DEMO_BUYERS_CSV.exists():
+        flash("Sample data file not found.", "error")
+        return redirect(url_for("upload"))
+    with open(DEMO_BUYERS_CSV, "r", encoding="utf-8") as fh:
+        csv_data = fh.read()
+    return Response(
+        csv_data,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=sample_buyers.csv"},
+    )
+
+
+@app.route("/load-sample-data", methods=["POST"])
+def load_sample_data():
+    """Load sample buyers into buyers.csv."""
+    import pandas as pd
+    from config import DEMO_BUYERS_CSV
+    if not DEMO_BUYERS_CSV.exists():
+        flash("Sample data file not found.", "error")
+        return redirect(url_for("upload"))
+    try:
+        df = pd.read_csv(DEMO_BUYERS_CSV, dtype=str).fillna("")
+        records = df.to_dict(orient="records")
+        new_count = append_buyers(records)
+        flash(f"Loaded {len(records)} sample records — {new_count} new buyer(s) added.", "success")
+    except Exception as exc:
+        flash(f"Failed to load sample data: {exc}", "error")
+    return redirect(url_for("upload"))
+
+
+@app.route("/reset-sent-history", methods=["POST"])
+def reset_sent_history():
+    """Reset campaign send log history."""
+    try:
+        reset_sent_log()
+        flash("Sent log history cleared successfully.", "success")
+    except Exception as exc:
+        flash(f"Failed to reset sent history: {exc}", "error")
+    return redirect(request.referrer or url_for("send"))
+
+
 # ── Classify ───────────────────────────────────────────────────────
 
 @app.route("/classify", methods=["GET", "POST"])
@@ -176,43 +225,78 @@ def classify():
 
 @app.route("/send", methods=["GET", "POST"])
 def send():
-    """Compose subject/body, choose audience, launch the campaign."""
+    """Compose subject/body, choose audience, launch the campaign or send test email."""
     global _latest_report
     settings = load_settings()
 
     if request.method == "POST":
+        action = request.form.get("action", "campaign")
         subject = request.form.get("subject", "").strip()
         body = request.form.get("body", "").strip()
-        audience = request.form.get("audience", "all")
         dry_run = settings.get("demo_mode", False)
 
         if not subject:
             flash("Subject line is required.", "error")
             return redirect(url_for("send"))
 
-        try:
-            report_data = send_campaign(
-                subject=subject,
-                body=body,
-                audience=audience,
-                attachment_path=PRESENTATION_PATH,
-                sender_email=settings.get("email") or None,
-                sender_password=settings.get("app_password") or None,
-                delay=settings.get("delay", 5),
-                dry_run=dry_run,
-            )
-            _latest_report = report_data
-            flash(
-                f"Campaign complete: {report_data['success_count']} sent, "
-                f"{report_data['failed_count']} failed.",
-                "success",
-            )
-        except Exception as exc:
-            flash(f"Campaign failed: {exc}", "error")
+        if action == "test":
+            test_recipient = request.form.get("test_recipient", "").strip()
+            if not test_recipient:
+                flash("Please specify a test recipient email address.", "error")
+                return redirect(url_for("send"))
 
-        return redirect(url_for("send"))
+            try:
+                result = send_test_email(
+                    recipient_email=test_recipient,
+                    subject=subject,
+                    body=body,
+                    attachment_path=PRESENTATION_PATH,
+                    sender_email=settings.get("email") or None,
+                    sender_password=settings.get("app_password") or None,
+                    dry_run=dry_run,
+                )
+                flash(result["message"], "success")
+            except Exception as exc:
+                flash(f"Test email failed: {exc}", "error")
 
-    return render_template("send.html", settings=settings)
+            return redirect(url_for("send"))
+
+        else:
+            audience = request.form.get("audience", "all")
+            allow_previously_sent = "allow_previously_sent" in request.form
+
+            try:
+                report_data = send_campaign(
+                    subject=subject,
+                    body=body,
+                    audience=audience,
+                    attachment_path=PRESENTATION_PATH,
+                    sender_email=settings.get("email") or None,
+                    sender_password=settings.get("app_password") or None,
+                    delay=settings.get("delay", 5),
+                    dry_run=dry_run,
+                    allow_previously_sent=allow_previously_sent,
+                )
+                _latest_report = report_data
+                if report_data["total"] == 0:
+                    flash(
+                        "No unsent recipients found for this audience. "
+                        "To re-send to contacts, check 'Include previously emailed contacts' or click 'Reset Sent History'.",
+                        "info",
+                    )
+                else:
+                    flash(
+                        f"Campaign complete: {report_data['success_count']} sent, "
+                        f"{report_data['failed_count']} failed.",
+                        "success" if report_data["failed_count"] == 0 else "error",
+                    )
+            except Exception as exc:
+                flash(f"Campaign failed: {exc}", "error")
+
+            return redirect(url_for("send"))
+
+    audience_stats = get_audience_counts()
+    return render_template("send.html", settings=settings, audience_stats=audience_stats)
 
 
 # ── Report ─────────────────────────────────────────────────────────
@@ -261,6 +345,26 @@ def settings():
 
     current = load_settings()
     return render_template("settings.html", settings=current)
+
+
+@app.route("/test-smtp", methods=["POST"])
+def test_smtp():
+    """Test SMTP connection credentials."""
+    settings = load_settings()
+    sender_email = settings.get("email")
+    sender_password = settings.get("app_password")
+    if not sender_email or not sender_password:
+        flash("Please enter and save your Gmail Email and App Password before testing.", "error")
+        return redirect(url_for("settings"))
+    try:
+        from outreach.gmail_auth import get_smtp_connection
+        server = get_smtp_connection(sender_email, sender_password)
+        server.quit()
+        flash(f"✓ SMTP connection established successfully for {sender_email}!", "success")
+    except Exception as exc:
+        flash(f"✗ SMTP Connection failed: {exc}", "error")
+    return redirect(url_for("settings"))
+
 
 
 # ---------------------------------------------------------------------------

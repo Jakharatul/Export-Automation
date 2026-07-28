@@ -2,9 +2,21 @@
 {% block title %}Upload Leads — EXPORT Automation{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h2>Upload Leads</h2>
-    <p class="subtitle">Import a CSV of buyer contacts or view current database stats</p>
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+    <div>
+        <h2>Upload Leads</h2>
+        <p class="subtitle">Import a CSV of buyer contacts or view current database stats</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <a href="{{ url_for('download_sample_csv') }}" class="btn btn-secondary" style="font-size: 0.85rem;">
+            📥 Download Sample CSV
+        </a>
+        <form method="POST" action="{{ url_for('load_sample_data') }}" style="display: inline;">
+            <button type="submit" class="btn btn-primary" style="font-size: 0.85rem;">
+                ⚡ Load 15 Demo Buyers
+            </button>
+        </form>
+    </div>
 </div>
 
 <!-- Database Stats -->
@@ -33,14 +45,18 @@
                 <p><strong>Click to select</strong> or drag and drop a CSV file</p>
                 <p style="margin-top: 0.5rem; font-size: 0.8rem;">
                     CSV must include an <code>email</code> or <code>email_address</code> column.
-                    Optional columns: buyer_name, company_name, website, country, source_platform
+                    Optional columns: <code>buyer_name</code>, <code>company_name</code>, <code>website</code>, <code>country</code>, <code>source_platform</code>
                 </p>
                 <input type="file" name="csv_file" accept=".csv" id="csv-file-input">
             </div>
-            <div style="margin-top: 1.25rem; text-align: right;">
+            <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                <a href="{{ url_for('download_sample_csv') }}" style="font-size: 0.85rem; color: var(--accent-blue);">
+                    Need a template? Download sample_buyers.csv
+                </a>
                 <button type="submit" class="btn btn-primary">📤 Upload & Import</button>
             </div>
         </form>
     </div>
 </div>
 {% endblock %}
+

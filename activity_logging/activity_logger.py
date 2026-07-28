@@ -164,6 +164,16 @@ def log_send(email_address: str, status: str) -> None:
         writer.writerow([email_address.lower().strip(), status, ts])
 
 
+def reset_sent_log() -> None:
+    """Clear all send logs and reinitialise the sent log file with header."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with open(SENT_LOG_CSV, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(SENT_LOG_COLUMNS)
+    logger.info("Reset send log at %s", SENT_LOG_CSV)
+
+
+
 # ===================================================================
 # Classification CSVs
 # ===================================================================
@@ -261,3 +271,29 @@ def get_sent_stats() -> dict[str, Any]:
         "failed": failed,
         "rate": round(success / total * 100, 1) if total else 0.0,
     }
+
+
+def get_audience_counts() -> dict[str, dict[str, int]]:
+    """Return count breakdown (total, unsent, sent) for all, business, and individual audiences."""
+    sent_emails = get_sent_emails()
+    buyers_df = read_buyers()
+    all_emails = set(buyers_df["email_address"].str.lower()) if not buyers_df.empty else set()
+
+    biz_df = read_classified("business")
+    biz_emails = set(biz_df["email_address"].str.lower()) if not biz_df.empty else set()
+
+    ind_df = read_classified("individual")
+    ind_emails = set(ind_df["email_address"].str.lower()) if not ind_df.empty else set()
+
+    def calc_stats(emails_set: set[str]) -> dict[str, int]:
+        total = len(emails_set)
+        sent = len(emails_set.intersection(sent_emails))
+        unsent = total - sent
+        return {"total": total, "unsent": unsent, "sent": sent}
+
+    return {
+        "all": calc_stats(all_emails),
+        "business": calc_stats(biz_emails),
+        "individual": calc_stats(ind_emails),
+    }
+

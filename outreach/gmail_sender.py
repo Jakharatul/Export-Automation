@@ -62,7 +62,7 @@ def _compose_message(
     return msg
 
 
-def _resolve_recipients(audience: str) -> list[dict[str, str]]:
+def _resolve_recipients(audience: str, allow_previously_sent: bool = False) -> list[dict[str, str]]:
     """Build the de-duplicated recipient list based on *audience*.
 
     *audience* is one of: ``"business"``, ``"individual"``, ``"all"``.
@@ -76,8 +76,11 @@ def _resolve_recipients(audience: str) -> list[dict[str, str]]:
         buyers = read_buyers()
         emails = set(buyers["email_address"].str.lower())
 
-    # Remove already-sent (dedup across runs)
-    unsent = filter_unsent(list(emails))
+    if allow_previously_sent:
+        target_emails = list(emails)
+    else:
+        # Remove already-sent (dedup across runs)
+        target_emails = filter_unsent(list(emails))
 
     # Enrich with buyer data (name/company) from buyers.csv
     buyers = read_buyers()
@@ -86,12 +89,61 @@ def _resolve_recipients(audience: str) -> list[dict[str, str]]:
         buyers_map[row["email_address"].lower()] = row.to_dict()
 
     recipients: list[dict[str, str]] = []
-    for email in unsent:
+    for email in target_emails:
         rec = buyers_map.get(email, {"email_address": email})
         rec["email_address"] = email
         recipients.append(rec)
 
     return recipients
+
+
+def send_test_email(
+    recipient_email: str,
+    subject: str | None = None,
+    body: str | None = None,
+    attachment_path: str | None = None,
+    sender_email: str | None = None,
+    sender_password: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Send a single test email directly to *recipient_email*."""
+    subject = subject or DEFAULT_SUBJECT
+    body = body or DEFAULT_BODY
+    sender = sender_email or GMAIL_EMAIL
+
+    if not recipient_email or "@" not in recipient_email:
+        raise ValueError("Invalid recipient email address.")
+
+    if attachment_path:
+        validate_presentation(attachment_path)
+
+    msg = _compose_message(
+        recipient_email=recipient_email,
+        buyer_name="Test User",
+        company_name="Test Company",
+        subject=f"[TEST] {subject}",
+        body=body,
+        sender_email=sender,
+        cc_email="",
+        attachment_path=attachment_path,
+    )
+
+    if dry_run:
+        logger.info("[DRY-RUN] Test email would be sent to %s", recipient_email)
+        log_send(recipient_email, "sent (test)")
+        return {"success": True, "message": f"[DEMO MODE] Simulated test email to {recipient_email}"}
+
+    server = get_smtp_connection(sender, sender_password)
+    try:
+        server.send_message(msg)
+        log_send(recipient_email, "sent (test)")
+        logger.info("✓ Test email sent to %s", recipient_email)
+        return {"success": True, "message": f"Test email sent successfully to {recipient_email}!"}
+    finally:
+        try:
+            server.quit()
+        except Exception:
+            pass
 
 
 def send_campaign(
@@ -104,6 +156,7 @@ def send_campaign(
     cc_email: str | None = None,
     delay: int | None = None,
     dry_run: bool = False,
+    allow_previously_sent: bool = False,
 ) -> dict[str, Any]:
     """Execute a full send campaign (§10.3).
 
@@ -125,10 +178,11 @@ def send_campaign(
     }
 
     # 1. Resolve recipients
-    recipients = _resolve_recipients(audience)
+    recipients = _resolve_recipients(audience, allow_previously_sent=allow_previously_sent)
     if not recipients:
         logger.warning("No unsent recipients for audience '%s'", audience)
         return report_data
+
 
     report_data["total"] = len(recipients)
 

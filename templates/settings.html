@@ -20,19 +20,25 @@
                            placeholder="your.email@gmail.com">
                 </div>
                 <div class="form-group">
-                    <label for="app_password">App Password</label>
+                    <label for="app_password">16-Character App Password</label>
                     <input type="password" id="app_password" name="app_password" class="form-control"
                            value="{{ settings.app_password }}"
                            placeholder="abcd efgh ijkl mnop">
                 </div>
             </div>
-            <p style="color: var(--text-muted); font-size: 0.8rem;">
-                ⚠️ Use a Gmail <strong>App Password</strong>, not your account password.
-                Enable 2-Step Verification first, then generate one at
-                Google Account → Security → App Passwords.
-            </p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-glass);">
+                <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0;">
+                    ⚠️ Use a Gmail <strong>App Password</strong> (16 characters, 2-Step Verification enabled).
+                </p>
+                {% if settings.email and settings.app_password %}
+                <button type="submit" class="btn btn-secondary" formaction="{{ url_for('test_smtp') }}" style="font-size: 0.85rem;">
+                    🧪 Test SMTP Connection
+                </button>
+                {% endif %}
+            </div>
         </div>
     </div>
+
 
     <!-- Email Template -->
     <div class="section">
