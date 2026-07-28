@@ -14,12 +14,22 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 # Paths
 # ---------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
 ASSETS_DIR = BASE_DIR / "assets"
 SAMPLE_DATA_DIR = BASE_DIR / "sample_data"
 
-# Ensure runtime directories exist
-DATA_DIR.mkdir(exist_ok=True)
+# Check if environment is read-only or Vercel serverless
+if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+    import tempfile
+    DATA_DIR = Path(tempfile.gettempdir()) / "export_automation_data"
+else:
+    DATA_DIR = BASE_DIR / "data"
+
+try:
+    DATA_DIR.mkdir(exist_ok=True, parents=True)
+except Exception:
+    import tempfile
+    DATA_DIR = Path(tempfile.gettempdir()) / "export_automation_data"
+    DATA_DIR.mkdir(exist_ok=True, parents=True)
 
 # ---------------------------------------------------------------------------
 # Gmail / SMTP

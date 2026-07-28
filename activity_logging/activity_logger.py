@@ -16,6 +16,7 @@ from typing import Any
 import pandas as pd
 
 from config import (
+    BASE_DIR,
     BUYERS_CSV,
     BUSINESS_EMAILS_CSV,
     DATA_DIR,
@@ -81,10 +82,17 @@ def _ensure_csv(path: Path, columns: list[str]) -> None:
     """Create *path* with a header row if it doesn't already exist."""
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", newline="", encoding="utf-8") as fh:
-            writer = csv.writer(fh)
-            writer.writerow(columns)
-        logger.info("Initialised %s", path)
+        template = BASE_DIR / "data" / path.name
+        is_serverless = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+        if is_serverless and template.exists() and template.resolve() != path.resolve():
+            import shutil
+            shutil.copy(template, path)
+            logger.info("Copied template data from %s to %s", template, path)
+        else:
+            with open(path, "w", newline="", encoding="utf-8") as fh:
+                writer = csv.writer(fh)
+                writer.writerow(columns)
+            logger.info("Initialised %s", path)
 
 
 def init_data_files() -> None:
@@ -96,7 +104,13 @@ def init_data_files() -> None:
     _ensure_csv(INDIVIDUAL_EMAILS_CSV, CLASSIFIED_COLUMNS)
 
     if not SETTINGS_JSON.exists():
-        save_settings(DEFAULT_SETTINGS)
+        template_settings = BASE_DIR / "data" / "settings.json"
+        is_serverless = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+        if is_serverless and template_settings.exists() and template_settings.resolve() != SETTINGS_JSON.resolve():
+            import shutil
+            shutil.copy(template_settings, SETTINGS_JSON)
+        else:
+            save_settings(DEFAULT_SETTINGS)
         logger.info("Initialised %s", SETTINGS_JSON)
 
 
