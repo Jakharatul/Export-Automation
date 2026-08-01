@@ -311,3 +311,48 @@ def get_audience_counts() -> dict[str, dict[str, int]]:
         "individual": calc_stats(ind_emails),
     }
 
+
+def get_buyers_by_platform_stats() -> dict[str, int]:
+    """Return a dict mapping each source_platform to its buyer count."""
+    df = read_buyers()
+    if df.empty:
+        return {}
+    counts = df["source_platform"].value_counts().to_dict()
+    # Normalise keys to title-case for display consistency
+    return {str(k).strip().title() if k else "Unknown": int(v) for k, v in counts.items()}
+
+
+def buyers_to_csv(platform_filter: str | None = None) -> str:
+    """Return the buyers dataset as a CSV string.
+
+    If *platform_filter* is provided (e.g. ``"LinkedIn"``), only rows with that
+    ``source_platform`` are included.  Pass ``None`` or ``"all"`` for everything.
+    """
+    import io
+
+    df = read_buyers()
+    if platform_filter and platform_filter.lower() != "all":
+        mask = df["source_platform"].str.lower() == platform_filter.lower()
+        df = df[mask]
+
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    return buf.getvalue()
+
+
+def get_recent_buyers_records(limit: int = 15) -> list[dict[str, Any]]:
+    """Return recent buyer records formatted as dicts, including sent status."""
+    df = read_buyers()
+    if df.empty:
+        return []
+    sent_set = get_sent_emails()
+    # Take the last `limit` records (most recently added)
+    recent_df = df.tail(limit).iloc[::-1]
+    records = recent_df.to_dict(orient="records")
+    for r in records:
+        email = str(r.get("email_address", "")).lower().strip()
+        r["is_sent"] = email in sent_set
+    return records
+
+
+

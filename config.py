@@ -59,6 +59,10 @@ BUYER_INTENT_QUALIFIERS = [
     "importer",
     "distributor",
     "retailer",
+    "meditation store",
+    "sound healing shop",
+    "yoga studio supplier",
+    "handicraft buyer",
 ]
 
 # Sources to query (match adapter names in search/)
@@ -66,6 +70,7 @@ ENABLED_SOURCES = [
     "google",
     "facebook",
     "linkedin",
+    "instagram",
     "directory",
     "website",
 ]

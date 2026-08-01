@@ -35,6 +35,7 @@ from search.base import RawResult
 from search.directory_search import DirectorySearchAdapter
 from search.facebook_search import FacebookSearchAdapter
 from search.google_search import GoogleSearchAdapter
+from search.instagram_search import InstagramSearchAdapter
 from search.linkedin_search import LinkedInSearchAdapter
 from search.website_search import WebsiteSearchAdapter
 
@@ -55,6 +56,7 @@ ADAPTERS = [
     GoogleSearchAdapter(),
     FacebookSearchAdapter(),
     LinkedInSearchAdapter(),
+    InstagramSearchAdapter(),
     DirectorySearchAdapter(),
     WebsiteSearchAdapter(),
 ]

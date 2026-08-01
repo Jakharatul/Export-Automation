@@ -30,17 +30,166 @@
     </div>
 </div>
 
+<!-- Singing Bowl Lead Discovery & Direct Dashboard Outreach -->
+<div class="section">
+    <div class="card" style="padding: 1.75rem; background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%); border: 1px solid var(--accent-emerald);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+                <h3 style="margin-bottom: 0.25rem; display: flex; align-items: center; gap: 8px;">
+                    🥣 Online Singing Bowl Buyer Discovery
+                </h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Automatically fetch real buyer emails from <strong>LinkedIn</strong>, <strong>Google</strong>, and <strong>Instagram</strong> for handcrafted Singing Bowls.
+                </p>
+            </div>
+            <form method="POST" action="{{ url_for('quick_discover_singing_bowls') }}" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                <input type="text" name="keyword" class="form-control" style="width: 220px; font-size: 0.9rem;" value="Singing Bowls" placeholder="Keyword (e.g. Singing Bowls)">
+                <button type="submit" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px;">
+                    ⚡ 1-Click Search & Collect Buyers
+                </button>
+            </form>
+        </div>
+        <div style="display: flex; gap: 0.5rem; font-size: 0.8rem; color: var(--text-muted);">
+            <span>Sources:</span>
+            <span class="badge badge-google">🌐 Google</span>
+            <span class="badge badge-linkedin">💼 LinkedIn</span>
+            <span class="badge badge-instagram">📸 Instagram</span>
+        </div>
+    </div>
+</div>
+
+<!-- Discovered Real Buyers Table on Dashboard -->
+<div class="section">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h3 class="section-title" style="margin-bottom: 0;">Discovered Real Buyers ({{ recent_buyers|length if recent_buyers else 0 }})</h3>
+        {% if buyers.count > 0 %}
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="{{ url_for('send') }}" class="btn btn-success" style="font-size: 0.85rem;">✉️ Send Campaign to All Buyers</a>
+            <a href="{{ url_for('download_buyers_csv') }}" class="btn btn-outline" style="font-size: 0.85rem;">📥 Export CSV</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        {% if recent_buyers %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Email Address</th>
+                        <th>Buyer Name</th>
+                        <th>Company</th>
+                        <th>Website</th>
+                        <th>Country</th>
+                        <th>Platform</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for buyer in recent_buyers %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ buyer.email_address }}</strong></td>
+                        <td>{{ buyer.buyer_name or '—' }}</td>
+                        <td>{{ buyer.company_name or '—' }}</td>
+                        <td>
+                            {% if buyer.website %}
+                            <a href="{{ buyer.website }}" target="_blank" style="color: var(--accent-blue); text-decoration: none;">
+                                {{ buyer.website[:30] }}{% if buyer.website|length > 30 %}…{% endif %}
+                            </a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ buyer.country or '—' }}</td>
+                        <td>
+                            <span class="badge
+                                {% if 'google' in buyer.source_platform|lower %}badge-google
+                                {% elif 'linkedin' in buyer.source_platform|lower %}badge-linkedin
+                                {% elif 'instagram' in buyer.source_platform|lower %}badge-instagram
+                                {% elif 'facebook' in buyer.source_platform|lower %}badge-facebook
+                                {% else %}badge-info{% endif %}">
+                                {{ buyer.source_platform }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if buyer.is_sent %}
+                            <span class="badge badge-success">Sent</span>
+                            {% else %}
+                            <span class="badge badge-info">Unsent</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('send', target_email=buyer.email_address) }}" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.75rem;">
+                                ✉️ Send Mail
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 2rem; text-align: center;">
+            <div class="empty-icon">🥣</div>
+            <h4>No buyers collected yet</h4>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+                Click "1-Click Search & Collect Buyers" above to gather real buyer emails from LinkedIn, Google & Instagram.
+            </p>
+            <form method="POST" action="{{ url_for('quick_discover_singing_bowls') }}" style="display: inline-block;">
+                <button type="submit" class="btn btn-primary">⚡ Collect Singing Bowl Buyers Now</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Platform Breakdown -->
+{% if platform_stats %}
+<div class="section">
+    <h3 class="section-title">Buyers by Source Platform</h3>
+    <div class="stats-grid">
+        {% for platform, count in platform_stats.items() %}
+        <div class="card stat-card
+            {% if 'google' in platform|lower %}blue
+            {% elif 'linkedin' in platform|lower %}emerald
+            {% elif 'instagram' in platform|lower %}purple
+            {% elif 'facebook' in platform|lower %}amber
+            {% else %}rose{% endif %}">
+            <div class="stat-label">
+                {% if 'google' in platform|lower %}🌐
+                {% elif 'linkedin' in platform|lower %}💼
+                {% elif 'instagram' in platform|lower %}📸
+                {% elif 'facebook' in platform|lower %}👥
+                {% else %}🌍{% endif %}
+                {{ platform }}
+            </div>
+            <div class="stat-value">{{ count }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 <!-- Quick Actions -->
 <div class="section">
     <h3 class="section-title">Quick Actions</h3>
-    <div class="grid-2">
+    <div class="grid-3">
+        <div class="card" style="text-align: center; padding: 2rem;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🔍</div>
+            <h4 style="margin-bottom: 0.5rem;">Custom Discovery</h4>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+                Search with custom keywords & select target platforms
+            </p>
+            <a href="{{ url_for('discovery') }}" class="btn btn-primary">Advanced Search</a>
+        </div>
         <div class="card" style="text-align: center; padding: 2rem;">
             <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📤</div>
-            <h4 style="margin-bottom: 0.5rem;">Upload Leads</h4>
+            <h4 style="margin-bottom: 0.5rem;">Upload CSV Leads</h4>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
                 Import a CSV of buyer contacts into the database
             </p>
-            <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload CSV</a>
+            <a href="{{ url_for('upload') }}" class="btn btn-outline">Upload CSV</a>
         </div>
         <div class="card" style="text-align: center; padding: 2rem;">
             <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">✉️</div>
@@ -52,6 +201,31 @@
         </div>
     </div>
 </div>
+
+<!-- Export Buyers -->
+{% if buyers.count > 0 %}
+<div class="section">
+    <h3 class="section-title">Export Buyer Data</h3>
+    <div class="card" style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <p style="margin-bottom: 0.25rem; font-weight: 600;">Download {{ buyers.count }} buyer(s) as CSV</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem;">
+                    Export all discovered buyer details (email, name, company, website, country, source)
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="{{ url_for('download_buyers_csv') }}" class="btn btn-primary">📥 Export All Buyers</a>
+                {% for platform in platform_stats %}
+                <a href="{{ url_for('download_buyers_csv', platform=platform) }}" class="btn btn-outline">
+                    {{ platform }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- Pipeline Status -->
 <div class="section">
@@ -101,3 +275,4 @@
     </div>
 </div>
 {% endblock %}
+

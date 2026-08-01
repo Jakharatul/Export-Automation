@@ -91,36 +91,44 @@
     </form>
 </div>
 
-<!-- Send Test Email Card -->
-<div class="card">
-    <h3 style="margin-bottom: 0.5rem;">🧪 Send Test Email</h3>
+<!-- Send Direct / Test Email Card -->
+<div class="card" id="direct-send-card">
+    <h3 style="margin-bottom: 0.5rem;">
+        {% if target_email %}✉️ Send Direct Email to Buyer{% else %}🧪 Send Single / Test Email{% endif %}
+    </h3>
     <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
-        Send a sample outreach email directly to your own email address to verify formatting and attachment delivery.
+        {% if target_email %}
+        Send a direct email outreach with company presentation to <strong>{{ target_email }}</strong>.
+        {% else %}
+        Send a sample outreach email directly to a specific email address to verify formatting and attachment delivery.
+        {% endif %}
     </p>
 
     <form method="POST">
         <input type="hidden" name="action" value="test">
         <div class="grid-2">
             <div class="form-group">
-                <label for="test_recipient">Your Email Address</label>
+                <label for="test_recipient">Recipient Email Address</label>
                 <input type="email" id="test_recipient" name="test_recipient" class="form-control"
-                       value="{{ settings.email }}"
-                       placeholder="Enter your email to receive test mail" required>
+                       value="{{ target_email or settings.email }}"
+                       placeholder="Enter recipient email address" required>
             </div>
             <div class="form-group">
-                <label for="test_subject">Test Email Subject</label>
+                <label for="test_subject">Email Subject</label>
                 <input type="text" id="test_subject" name="subject" class="form-control"
                        value="{{ settings.default_subject }}" required>
             </div>
         </div>
 
         <div class="form-group">
-            <label for="test_body">Test Email Content</label>
+            <label for="test_body">Email Content</label>
             <textarea id="test_body" name="body" class="form-control" rows="3" required>{{ settings.default_body }}</textarea>
         </div>
 
         <div style="margin-top: 1rem; text-align: right;">
-            <button type="submit" class="btn btn-primary">📤 Send Test Email to Me</button>
+            <button type="submit" class="btn btn-primary">
+                {% if target_email %}✉️ Send Email to {{ target_email }}{% else %}📤 Send Single Email{% endif %}
+            </button>
         </div>
     </form>
 </div>

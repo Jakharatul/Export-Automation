@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Discover Buyers — EXPORT Automation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>🔍 Discover Real Buyers</h2>
+    <p class="subtitle">Search LinkedIn, Google, Instagram & more to find buyer contacts with emails</p>
+</div>
+
+<!-- Search Form -->
+<div class="section">
+    <div class="card" style="padding: 2rem;">
+        <form method="POST" action="{{ url_for('discovery') }}" id="discovery-form">
+            <div class="form-group">
+                <label for="keyword">Search Keyword</label>
+                <input type="text" class="form-control" id="keyword" name="keyword"
+                       placeholder="e.g. Singing Bowls Wholesale, Handicraft Importers, Organic Tea Buyers..."
+                       value="{{ keyword }}" required>
+            </div>
+
+            <div class="form-group">
+                <label>Select Platforms</label>
+                <div class="platform-selector">
+                    <label class="platform-checkbox">
+                        <input type="checkbox" name="platforms" value="google"
+                               {% if not selected_platforms or 'google' in selected_platforms %}checked{% endif %}>
+                        <span class="platform-chip google">
+                            <span class="platform-icon">🌐</span> Google
+                        </span>
+                    </label>
+                    <label class="platform-checkbox">
+                        <input type="checkbox" name="platforms" value="linkedin"
+                               {% if not selected_platforms or 'linkedin' in selected_platforms %}checked{% endif %}>
+                        <span class="platform-chip linkedin">
+                            <span class="platform-icon">💼</span> LinkedIn
+                        </span>
+                    </label>
+                    <label class="platform-checkbox">
+                        <input type="checkbox" name="platforms" value="instagram"
+                               {% if not selected_platforms or 'instagram' in selected_platforms %}checked{% endif %}>
+                        <span class="platform-chip instagram">
+                            <span class="platform-icon">📸</span> Instagram
+                        </span>
+                    </label>
+                    <label class="platform-checkbox">
+                        <input type="checkbox" name="platforms" value="facebook"
+                               {% if not selected_platforms or 'facebook' in selected_platforms %}checked{% endif %}>
+                        <span class="platform-chip facebook">
+                            <span class="platform-icon">👥</span> Facebook
+                        </span>
+                    </label>
+                    <label class="platform-checkbox">
+                        <input type="checkbox" name="platforms" value="directory"
+                               {% if not selected_platforms or 'directory' in selected_platforms %}checked{% endif %}>
+                        <span class="platform-chip directory">
+                            <span class="platform-icon">📂</span> Directories
+                        </span>
+                    </label>
+                    <label class="platform-checkbox">
+                        <input type="checkbox" name="platforms" value="website"
+                               {% if not selected_platforms or 'website' in selected_platforms %}checked{% endif %}>
+                        <span class="platform-chip website">
+                            <span class="platform-icon">🌍</span> Websites
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <button type="submit" class="btn btn-primary" id="btn-discover">
+                    🔍 Search & Discover Buyers
+                </button>
+                <a href="{{ url_for('download_buyers_csv') }}" class="btn btn-outline">
+                    📥 Export All Buyers CSV
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Platform Stats -->
+{% if platform_stats %}
+<div class="section">
+    <h3 class="section-title">Buyers by Platform</h3>
+    <div class="stats-grid">
+        {% for platform, count in platform_stats.items() %}
+        <div class="card stat-card
+            {% if 'google' in platform|lower %}blue
+            {% elif 'linkedin' in platform|lower %}emerald
+            {% elif 'instagram' in platform|lower %}purple
+            {% elif 'facebook' in platform|lower %}amber
+            {% else %}rose{% endif %}">
+            <div class="stat-label">{{ platform }}</div>
+            <div class="stat-value">{{ count }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Discovered Results -->
+{% if discovered %}
+<div class="section">
+    <h3 class="section-title">Discovered Buyers ({{ discovered|length }})</h3>
+    <div class="card">
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Email</th>
+                        <th>Buyer Name</th>
+                        <th>Company</th>
+                        <th>Website</th>
+                        <th>Country</th>
+                        <th>Source</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for buyer in discovered %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ buyer.email_address }}</strong></td>
+                        <td>{{ buyer.buyer_name or '—' }}</td>
+                        <td>{{ buyer.company_name or '—' }}</td>
+                        <td>
+                            {% if buyer.website %}
+                            <a href="{{ buyer.website }}" target="_blank" style="color: var(--accent-blue); text-decoration: none;">
+                                {{ buyer.website[:40] }}{% if buyer.website|length > 40 %}…{% endif %}
+                            </a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ buyer.country or '—' }}</td>
+                        <td>
+                            <span class="badge
+                                {% if 'google' in buyer.source_platform|lower %}badge-google
+                                {% elif 'linkedin' in buyer.source_platform|lower %}badge-linkedin
+                                {% elif 'instagram' in buyer.source_platform|lower %}badge-instagram
+                                {% elif 'facebook' in buyer.source_platform|lower %}badge-facebook
+                                {% else %}badge-info{% endif %}">
+                                {{ buyer.source_platform }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+            <a href="{{ url_for('download_buyers_csv') }}" class="btn btn-success">
+                📥 Download All as CSV
+            </a>
+            <a href="{{ url_for('classify') }}" class="btn btn-outline">
+                🤖 Classify Buyers
+            </a>
+            <a href="{{ url_for('send') }}" class="btn btn-outline">
+                ✉️ Send Campaign
+            </a>
+        </div>
+    </div>
+</div>
+{% elif keyword %}
+<div class="section">
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No buyers found</h3>
+            <p>Try different keywords or enable more platforms above.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.getElementById('discovery-form').addEventListener('submit', function() {
+    var btn = document.getElementById('btn-discover');
+    btn.innerHTML = '⏳ Searching… Please wait';
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+});
+</script>
+{% endblock %}

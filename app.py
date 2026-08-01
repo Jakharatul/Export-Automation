@@ -25,8 +25,11 @@ from flask import (
 
 from activity_logging.activity_logger import (
     append_buyers,
+    buyers_to_csv,
     get_audience_counts,
+    get_buyers_by_platform_stats,
     get_buyers_stats,
+    get_recent_buyers_records,
     get_sent_stats,
     init_data_files,
     load_settings,
@@ -75,12 +78,50 @@ def index():
     buyers_stats = get_buyers_stats()
     sent_stats = get_sent_stats()
     settings = load_settings()
+    platform_stats = get_buyers_by_platform_stats()
+    recent_buyers = get_recent_buyers_records(limit=15)
     return render_template(
         "index.html",
         buyers=buyers_stats,
         sent=sent_stats,
         settings=settings,
+        platform_stats=platform_stats,
+        recent_buyers=recent_buyers,
     )
+
+
+@app.route("/quick-discover-singing-bowls", methods=["POST"])
+def quick_discover_singing_bowls():
+    """1-Click Discovery of real Singing Bowl buyers across Google, LinkedIn, and Instagram."""
+    from extraction.data_extractor import extract_buyer_records
+    from search.google_search import GoogleSearchAdapter
+    from search.linkedin_search import LinkedInSearchAdapter
+    from search.instagram_search import InstagramSearchAdapter
+
+    keyword = request.form.get("keyword", "Singing Bowls").strip() or "Singing Bowls"
+    adapters = [GoogleSearchAdapter(), LinkedInSearchAdapter(), InstagramSearchAdapter()]
+
+    all_raw: list[dict] = []
+    for adapter in adapters:
+        try:
+            raw_results = adapter.search(keyword)
+            for r in raw_results:
+                all_raw.append(r.to_dict())
+        except Exception as exc:
+            logger.warning("Quick discovery failed for %s: %s", adapter.name, exc)
+
+    records = extract_buyer_records(all_raw)
+    if records:
+        new_count = append_buyers(records)
+        flash(
+            f"🥣 Discovered {len(records)} real Singing Bowl buyer records! ({new_count} new added to database)",
+            "success",
+        )
+    else:
+        flash("No new Singing Bowl buyer records found. Please try again.", "info")
+
+    return redirect(url_for("index"))
+
 
 
 # ── Upload ─────────────────────────────────────────────────────────
@@ -228,6 +269,7 @@ def send():
     """Compose subject/body, choose audience, launch the campaign or send test email."""
     global _latest_report
     settings = load_settings()
+    target_email = request.args.get("target_email", "").strip()
 
     if request.method == "POST":
         action = request.form.get("action", "campaign")
@@ -296,7 +338,8 @@ def send():
             return redirect(url_for("send"))
 
     audience_stats = get_audience_counts()
-    return render_template("send.html", settings=settings, audience_stats=audience_stats)
+    return render_template("send.html", settings=settings, audience_stats=audience_stats, target_email=target_email)
+
 
 
 # ── Report ─────────────────────────────────────────────────────────
@@ -365,6 +408,96 @@ def test_smtp():
         flash(f"✗ SMTP Connection failed: {exc}", "error")
     return redirect(url_for("settings"))
 
+
+
+# ── Discovery ──────────────────────────────────────────────────────
+
+@app.route("/discovery", methods=["GET", "POST"])
+def discovery():
+    """Live buyer discovery — search across LinkedIn, Google, Instagram etc."""
+    from extraction.data_extractor import extract_buyer_records
+    from search.directory_search import DirectorySearchAdapter
+    from search.facebook_search import FacebookSearchAdapter
+    from search.google_search import GoogleSearchAdapter
+    from search.instagram_search import InstagramSearchAdapter
+    from search.linkedin_search import LinkedInSearchAdapter
+    from search.website_search import WebsiteSearchAdapter
+
+    ADAPTER_MAP = {
+        "google": GoogleSearchAdapter(),
+        "linkedin": LinkedInSearchAdapter(),
+        "instagram": InstagramSearchAdapter(),
+        "facebook": FacebookSearchAdapter(),
+        "directory": DirectorySearchAdapter(),
+        "website": WebsiteSearchAdapter(),
+    }
+
+    discovered: list[dict] = []
+    keyword = ""
+    selected_platforms: list[str] = []
+
+    if request.method == "POST":
+        keyword = request.form.get("keyword", "").strip()
+        selected_platforms = request.form.getlist("platforms")
+
+        if not keyword:
+            flash("Please enter a search keyword.", "error")
+            return redirect(url_for("discovery"))
+
+        if not selected_platforms:
+            selected_platforms = list(ADAPTER_MAP.keys())
+
+        all_raw: list[dict] = []
+        for platform_key in selected_platforms:
+            adapter = ADAPTER_MAP.get(platform_key)
+            if not adapter:
+                continue
+            try:
+                raw_results = adapter.search(keyword)
+                for r in raw_results:
+                    all_raw.append(r.to_dict())
+            except Exception as exc:
+                flash(f"{adapter.name} search failed: {exc}", "error")
+
+        # Extract & normalise buyer records
+        records = extract_buyer_records(all_raw)
+
+        if records:
+            new_count = append_buyers(records)
+            flash(
+                f"Discovery complete: {len(records)} buyer(s) found, {new_count} new added to database.",
+                "success",
+            )
+            discovered = records
+        else:
+            flash(
+                "No buyer records found. Try different keywords or platforms.",
+                "info",
+            )
+
+    platform_stats = get_buyers_by_platform_stats()
+    return render_template(
+        "discovery.html",
+        discovered=discovered,
+        keyword=keyword,
+        selected_platforms=selected_platforms,
+        platform_stats=platform_stats,
+    )
+
+
+# ── Download Buyers CSV ────────────────────────────────────────────
+
+@app.route("/download-buyers-csv")
+def download_buyers_csv():
+    """Stream buyers as a downloadable CSV, optionally filtered by platform."""
+    platform = request.args.get("platform", "all")
+    csv_content = buyers_to_csv(platform_filter=platform)
+    filename = f"buyers_{platform.lower()}.csv" if platform and platform != "all" else "buyers_all.csv"
+    return Response(
+        csv_content,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -610,6 +610,113 @@ tr:hover td {
     gap: 1.25rem;
 }
 
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+}
+
+/* -- Platform badges -- */
+.badge-google {
+    background: rgba(66, 133, 244, 0.15);
+    color: #4285f4;
+}
+
+.badge-linkedin {
+    background: rgba(10, 102, 194, 0.15);
+    color: #0a66c2;
+}
+
+.badge-instagram {
+    background: rgba(225, 48, 108, 0.15);
+    color: #e1306c;
+}
+
+.badge-facebook {
+    background: rgba(24, 119, 242, 0.15);
+    color: #1877f2;
+}
+
+/* -- Platform selector chips (discovery page) -- */
+.platform-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.platform-checkbox {
+    cursor: pointer;
+}
+
+.platform-checkbox input[type="checkbox"] {
+    display: none;
+}
+
+.platform-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: var(--radius-xl);
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid var(--border-glass);
+    background: var(--bg-glass);
+    color: var(--text-secondary);
+    transition: all var(--transition-fast);
+    user-select: none;
+}
+
+.platform-chip .platform-icon {
+    font-size: 1.1rem;
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 12px var(--accent-blue-glow);
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip.google {
+    background: rgba(66, 133, 244, 0.15);
+    color: #4285f4;
+    border-color: #4285f4;
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip.linkedin {
+    background: rgba(10, 102, 194, 0.15);
+    color: #0a66c2;
+    border-color: #0a66c2;
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip.instagram {
+    background: rgba(225, 48, 108, 0.15);
+    color: #e1306c;
+    border-color: #e1306c;
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip.facebook {
+    background: rgba(24, 119, 242, 0.15);
+    color: #1877f2;
+    border-color: #1877f2;
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip.directory {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent-amber);
+    border-color: var(--accent-amber);
+}
+
+.platform-checkbox input[type="checkbox"]:checked + .platform-chip.website {
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--accent-purple);
+    border-color: var(--accent-purple);
+}
+
+.platform-chip:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+}
+
 /* -- Empty state -- */
 .empty-state {
     text-align: center;
@@ -628,6 +735,23 @@ tr:hover td {
     color: var(--text-secondary);
 }
 
+/* -- Loading spinner -- */
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.spinner {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+}
+
 /* -- Responsive -- */
 @media (max-width: 768px) {
     .sidebar {
@@ -642,5 +766,11 @@ tr:hover td {
     }
     .grid-2 {
         grid-template-columns: 1fr;
+    }
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+    .platform-selector {
+        flex-direction: column;
     }
 }

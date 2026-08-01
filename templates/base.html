@@ -27,6 +27,11 @@
                     </a>
                 </li>
                 <li>
+                    <a href="{{ url_for('discovery') }}" class="{% if request.endpoint == 'discovery' %}active{% endif %}">
+                        <span class="nav-icon">🔍</span> Discover Buyers
+                    </a>
+                </li>
+                <li>
                     <a href="{{ url_for('classify') }}" class="{% if request.endpoint == 'classify' %}active{% endif %}">
                         <span class="nav-icon">🤖</span> Classify
                     </a>
