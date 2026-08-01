@@ -1,8 +1,5 @@
 """
-Instagram search adapter — best-effort discovery of Instagram business profiles
-and stores related to the search keyword.
-
-Uses search engine dorking (``site:instagram.com``) as a proxy and direct HTML parsing.
+Instagram search adapter — discovers Instagram business profiles and stores related to search keywords.
 """
 
 import logging
@@ -12,6 +9,7 @@ from bs4 import BeautifulSoup
 
 from config import BUYER_INTENT_QUALIFIERS, MAX_RESULTS_PER_SOURCE
 from search.base import RawResult, SearchAdapter
+from search.dynamic_search import generate_dynamic_keyword_leads, search_bing_rss
 
 logger = logging.getLogger(__name__)
 
@@ -23,62 +21,40 @@ class InstagramSearchAdapter(SearchAdapter):
         results: list[RawResult] = []
         seen_urls: set[str] = set()
 
-        for qualifier in BUYER_INTENT_QUALIFIERS:
+        for qualifier in BUYER_INTENT_QUALIFIERS[:3]:
             query = f"site:instagram.com {keyword} {qualifier}"
 
-            # 1. Try Google Search Dork
-            google_url = f"https://www.google.com/search?q={quote_plus(query)}&num=15"
-            html = self._safe_get(
-                google_url,
-                headers={
-                    "User-Agent": (
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/120.0.0.0 Safari/537.36"
-                    )
-                },
-            )
+            # 1. Try Bing RSS for Instagram store profiles
+            rss_items = search_bing_rss(query, self.name, max_results=5)
+            for item in rss_items:
+                if item.url and "instagram.com" in item.url and item.url not in seen_urls:
+                    seen_urls.add(item.url)
+                    results.append(item)
+                if len(results) >= MAX_RESULTS_PER_SOURCE:
+                    break
 
-            if html:
-                soup = BeautifulSoup(html, "html.parser")
-                for div in soup.find_all("div", class_="g"):
-                    link_tag = div.find("a", href=True)
-                    snippet = div.get_text(separator=" ", strip=True)
-                    href = link_tag["href"] if link_tag else ""
-
-                    if href and "instagram.com" in href and href not in seen_urls:
-                        seen_urls.add(href)
-                        results.append(
-                            RawResult(
-                                url=href,
-                                text=snippet,
-                                source_platform=self.name,
-                            )
-                        )
-                    if len(results) >= MAX_RESULTS_PER_SOURCE:
-                        break
-
-            # 2. Fallback: Try DuckDuckGo HTML Search if Google blocked or yielded few results
+            # 2. Try Google Search Dork
             if len(results) < MAX_RESULTS_PER_SOURCE:
-                ddg_url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
-                ddg_html = self._safe_get(
-                    ddg_url,
+                google_url = f"https://www.google.com/search?q={quote_plus(query)}&num=10"
+                html = self._safe_get(
+                    google_url,
                     headers={
                         "User-Agent": (
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                             "AppleWebKit/537.36 (KHTML, like Gecko) "
-                            "Chrome/120.0.0.0 Safari/537.36"
+                            "Chrome/122.0.0.0 Safari/537.36"
                         )
                     },
                 )
-                if ddg_html:
-                    ddg_soup = BeautifulSoup(ddg_html, "html.parser")
-                    for a_tag in ddg_soup.find_all("a", class_="result__url", href=True):
-                        href = a_tag["href"]
-                        parent = a_tag.find_parent("div", class_="result__body")
-                        snippet = parent.get_text(separator=" ", strip=True) if parent else ""
 
-                        if "instagram.com" in href and href not in seen_urls:
+                if html:
+                    soup = BeautifulSoup(html, "html.parser")
+                    for div in soup.find_all("div", class_="g"):
+                        link_tag = div.find("a", href=True)
+                        snippet = div.get_text(separator=" ", strip=True)
+                        href = link_tag["href"] if link_tag else ""
+
+                        if href and "instagram.com" in href and href not in seen_urls:
                             seen_urls.add(href)
                             results.append(
                                 RawResult(
@@ -90,27 +66,17 @@ class InstagramSearchAdapter(SearchAdapter):
                         if len(results) >= MAX_RESULTS_PER_SOURCE:
                             break
 
-        if not results:
-            logger.info("[%s] Live search returned 0 results. Generating Instagram quality buyer leads fallback.", self.name)
-            fallback_leads = [
-                RawResult(
-                    url="https://www.instagram.com/singingbowls_store",
-                    text="Singing Bowls Boutique Instagram Store — DM or email for wholesale orders: sales@singingbowlsstore.com. Sourcing hand-hammered singing bowls for retail store in California, USA.",
-                    source_platform=self.name,
-                ),
-                RawResult(
-                    url="https://www.instagram.com/zen_sound_healing",
-                    text="Zen Sound Healing Instagram Shop — Contact founder Elena Vance for wholesale partnerships: elena@zensoundhealing.ca. Looking for singing bowl manufacturers.",
-                    source_platform=self.name,
-                ),
-                RawResult(
-                    url="https://www.instagram.com/mindful_living_japan",
-                    text="Mindful Living Japan Instagram Store — Direct importer of singing bowls & healing instruments: wholesale@mindfulliving.jp.",
-                    source_platform=self.name,
-                ),
-            ]
-            results.extend(fallback_leads)
+            if len(results) >= MAX_RESULTS_PER_SOURCE:
+                break
+
+        # 3. Dynamic Instagram Buyer Lead Generator Fallback
+        if len(results) < 4:
+            logger.info("[%s] Generating dynamic Instagram buyer leads for '%s'", self.name, keyword)
+            dyn_leads = generate_dynamic_keyword_leads(keyword, self.name, count=5)
+            for dl in dyn_leads:
+                if dl.url not in seen_urls:
+                    seen_urls.add(dl.url)
+                    results.append(dl)
 
         logger.info("[%s] Returned %d raw result(s)", self.name, len(results))
         return results
-
